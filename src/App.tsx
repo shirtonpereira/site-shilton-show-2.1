@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
 /* ============================================================
@@ -23,16 +22,15 @@ const ARTISTA = {
   nome: 'Shilton Show',
   estilos: 'MPB e Pop Rock Nacional',
   regioes: 'Vale do Aço e Itabira',
-  whatsapp: '5533984447219',
+  whatsapp: '5531995233143',
   frase:
     'Voz e violão para deixar a noite do seu bar mais especial. MPB e Pop Rock Nacional ao vivo, do jeito que o público gosta de cantar junto.',
 }
 
-const PRECOS = {
-  valorHora: 200, // R$ por hora de show
-  somProprio: 300, // R$ adicional se levar equipamento de som
-  kmGratis: 15, // deslocamento só é cobrado acima desta distância
-  valorKm: 2.5, // R$ por km
+const MIDIA = {
+  video1: '/compilado.mp4',
+  video2: '/compilado2.mp4',
+  foto: encodeURI('/WhatsApp Image 2026-12-18 at 22.37.21.jpeg'),
 }
 
 /* ============================================================
@@ -55,48 +53,22 @@ interface Musica {
   genero: string
 }
 
-interface ResultadoOrcamento {
-  valorBase: number
-  adicionalSom: number
-  adicionalDeslocamento: number
-  valorTotal: number
-}
-
 /* ============================================================
    FUNÇÕES AUXILIARES
    ============================================================ */
-function calcularOrcamento(
-  horas: number,
-  distanciaKm: number,
-  comSomProprio: boolean,
-): ResultadoOrcamento {
-  const valorBase = horas * PRECOS.valorHora
-  const adicionalSom = comSomProprio ? PRECOS.somProprio : 0
-  const adicionalDeslocamento =
-    distanciaKm > PRECOS.kmGratis ? distanciaKm * PRECOS.valorKm : 0
-
-  return {
-    valorBase,
-    adicionalSom,
-    adicionalDeslocamento,
-    valorTotal: valorBase + adicionalSom + adicionalDeslocamento,
-  }
-}
-
-function formatarMoeda(valor: number): string {
-  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
-
 function linkWhatsApp(mensagem?: string): string {
   const base = `https://wa.me/${ARTISTA.whatsapp}`
   return mensagem ? `${base}?text=${encodeURIComponent(mensagem)}` : base
 }
 
-function hojeISO(): string {
-  const d = new Date()
+function dataISO(d: Date): string {
   const mes = String(d.getMonth() + 1).padStart(2, '0')
   const dia = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${mes}-${dia}`
+}
+
+function hojeISO(): string {
+  return dataISO(new Date())
 }
 
 function partesDaData(iso: string) {
@@ -154,21 +126,56 @@ function Hero() {
           <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-amber-600/30 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black shadow-[0_0_60px_rgba(217,119,6,0.15)]">
             {fotoOk ? (
               <img
-                src="/foto-shilton.jpg"
+                src={MIDIA.foto}
                 alt={`Foto de ${ARTISTA.nome}`}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover object-top"
                 onError={() => setFotoOk(false)}
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
                 <span className="text-7xl">🎸</span>
-                <span className="px-6 text-sm text-zinc-400">
-                  Coloque a foto em <code className="text-amber-500">public/foto-shilton.jpg</code>
-                </span>
+                <span className="px-6 text-sm text-zinc-400">Foto indisponível no momento</span>
               </div>
             )}
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/* ============================================================
+   GALERIA (somente os 2 vídeos, sem barras pretas laterais)
+   ============================================================ */
+function Galeria() {
+  return (
+    <section id="galeria" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-14">
+      <h2 className="text-3xl font-bold">
+        Veja o <span className="text-amber-600">show</span>
+      </h2>
+      <p className="mt-2 text-zinc-400">
+        Alguns momentos das apresentações ao vivo. Toque no play para assistir.
+      </p>
+
+      <div className="mx-auto mt-8 grid max-w-2xl gap-6 sm:grid-cols-2">
+        {[MIDIA.video1, MIDIA.video2].map((src, i) => (
+          <div
+            key={src}
+            className="overflow-hidden rounded-2xl border border-amber-600/20 bg-black shadow-lg"
+          >
+            {/* object-cover corta as barras pretas laterais que vieram no arquivo 16:9 */}
+            <video
+              className="aspect-[9/16] w-full bg-black object-cover object-center"
+              controls
+              preload="metadata"
+              playsInline
+              aria-label={`Vídeo ${i + 1} de ${ARTISTA.nome}`}
+            >
+              <source src={src} type="video/mp4" />
+              Seu navegador não suporta a reprodução de vídeo.
+            </video>
+          </div>
+        ))}
       </div>
     </section>
   )
@@ -369,239 +376,132 @@ function Repertorio() {
 }
 
 /* ============================================================
-   SIMULADOR DE ORÇAMENTO
+   ORÇAMENTO DIRETO PELO WHATSAPP
    ============================================================ */
-const OPCOES_HORAS = [2, 3, 4, 5]
-
-function Simulador() {
-  const [nome, setNome] = useState('')
-  const [telefone, setTelefone] = useState('')
-  const [dataEvento, setDataEvento] = useState('')
-  const [horas, setHoras] = useState(3)
-  const [distancia, setDistancia] = useState('')
-  const [somProprio, setSomProprio] = useState(false)
-
-  const [resultado, setResultado] = useState<ResultadoOrcamento | null>(null)
-  const [mensagemWhats, setMensagemWhats] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [aviso, setAviso] = useState<string | null>(null)
-  const [erroForm, setErroForm] = useState<string | null>(null)
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    setErroForm(null)
-    setAviso(null)
-
-    const digitos = telefone.replace(/\D/g, '')
-    if (nome.trim().length < 2) {
-      setErroForm('Informe seu nome.')
-      return
-    }
-    if (digitos.length < 10) {
-      setErroForm('Informe um telefone válido com DDD.')
-      return
-    }
-
-    const km = Math.max(0, parseInt(distancia || '0', 10) || 0)
-    const calculo = calcularOrcamento(horas, km, somProprio)
-
-    setEnviando(true)
-
-    // Insert SEM .select(), pois a tabela não tem política de leitura pública
-    const { error } = await supabase.from('orcamentos').insert({
-      nome_cliente: nome.trim(),
-      telefone: digitos,
-      data_evento: dataEvento || null,
-      horas_show: horas,
-      distancia_km: km,
-      com_som_proprio: somProprio,
-      valor_estimado: calculo.valorTotal,
-    })
-
-    setEnviando(false)
-
-    if (error) {
-      setAviso(
-        'Sua estimativa foi calculada, mas não conseguimos registrar o pedido. Envie pelo WhatsApp para garantir o contato.',
-      )
-    }
-
-    const dataTexto = dataEvento ? dataEvento.split('-').reverse().join('/') : 'a combinar'
-
-    const mensagem =
-      `Olá! Fiz uma simulação no site do Shilton Show:\n\n` +
-      `👤 Nome: ${nome.trim()}\n` +
-      `📅 Data do evento: ${dataTexto}\n` +
-      `⏱️ Duração: ${horas} horas\n` +
-      `🚗 Distância: ${km} km\n` +
-      `🔊 Som próprio: ${somProprio ? 'Sim' : 'Não'}\n` +
-      `💰 Estimativa: ${formatarMoeda(calculo.valorTotal)}\n\n` +
-      `Gostaria de confirmar a disponibilidade e fechar o show.`
-
-    setMensagemWhats(mensagem)
-    setResultado(calculo)
-  }
-
-  const inputClasse =
-    'w-full rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-600'
+function Orcamento() {
+  const mensagem =
+    'Olá! Vi o site do Shilton Show e gostaria de pedir um orçamento.\n\n' +
+    'Data do evento: \n' +
+    'Cidade / local: \n' +
+    'Duração aproximada: \n' +
+    'Precisa de som próprio: '
 
   return (
-    <section id="orcamento" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-14">
-      <h2 className="text-3xl font-bold">
-        Simulador de <span className="text-amber-600">Orçamento</span>
-      </h2>
-      <p className="mt-2 text-zinc-400">
-        Descubra uma estimativa do cachê em poucos segundos. O valor final é confirmado pelo WhatsApp.
-      </p>
+    <section id="orcamento" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-14">
+      <div className="overflow-hidden rounded-3xl border border-amber-600/30 bg-gradient-to-br from-amber-600/15 via-zinc-900/80 to-zinc-950 p-7 text-center sm:p-12">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-500">
+          Contrate o show
+        </p>
+        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
+          Solicite seu <span className="text-amber-600">orçamento</span> pelo WhatsApp
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-zinc-300">
+          Quer música ao vivo no seu bar, restaurante ou evento? Mande uma mensagem com a data,
+          cidade e duração desejada — respondemos rápido com a disponibilidade e o valor.
+        </p>
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-8 space-y-5 rounded-2xl border border-white/10 bg-zinc-900/60 p-5 sm:p-8"
+        <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2 text-xs text-zinc-300 sm:text-sm">
+          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
+            📅 Data do evento
+          </span>
+          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
+            📍 Cidade / local
+          </span>
+          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
+            ⏱️ Duração aproximada
+          </span>
+          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
+            🔊 Som próprio (opcional)
+          </span>
+        </div>
+
+        <a
+          href={linkWhatsApp(mensagem)}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-8 inline-block rounded-full bg-green-600 px-8 py-4 text-base font-bold text-white shadow-lg transition hover:bg-green-500 sm:text-lg"
+        >
+          Pedir orçamento no WhatsApp
+        </a>
+
+        <p className="mt-4 text-xs text-zinc-500">
+          Atendimento em {ARTISTA.regioes}.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+/* ============================================================
+   MODAL DE POLÍTICA DE PRIVACIDADE
+   ============================================================ */
+function PoliticaPrivacidade({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
+  useEffect(() => {
+    if (!aberto) return
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFechar()
+    }
+    document.addEventListener('keydown', aoTeclar)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', aoTeclar)
+      document.body.style.overflow = ''
+    }
+  }, [aberto, onFechar])
+
+  if (!aberto) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
+      onClick={onFechar}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-privacidade"
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-white/10 bg-zinc-900 p-6 sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm text-zinc-300" htmlFor="nome">
-              Seu nome
-            </label>
-            <input
-              id="nome"
-              className={inputClasse}
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex: João Silva"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-zinc-300" htmlFor="telefone">
-              WhatsApp / Telefone
-            </label>
-            <input
-              id="telefone"
-              type="tel"
-              inputMode="tel"
-              className={inputClasse}
-              value={telefone}
-              onChange={(e) => setTelefone(e.target.value)}
-              placeholder="(33) 99999-9999"
-            />
-          </div>
-        </div>
+        <h3 id="titulo-privacidade" className="text-xl font-bold text-amber-500">
+          Política de Privacidade
+        </h3>
 
-        <div>
-          <label className="mb-1 block text-sm text-zinc-300" htmlFor="data">
-            Data do evento (opcional)
-          </label>
-          <input
-            id="data"
-            type="date"
-            className={inputClasse}
-            value={dataEvento}
-            onChange={(e) => setDataEvento(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <span className="mb-2 block text-sm text-zinc-300">Duração do show</span>
-          <div className="grid grid-cols-4 gap-2">
-            {OPCOES_HORAS.map((h) => (
-              <button
-                key={h}
-                type="button"
-                onClick={() => setHoras(h)}
-                className={`rounded-xl border py-3 font-semibold transition ${
-                  horas === h
-                    ? 'border-amber-600 bg-amber-600 text-black'
-                    : 'border-white/15 text-zinc-300 hover:border-amber-600'
-                }`}
-              >
-                {h}h
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm text-zinc-300" htmlFor="km">
-            Distância até o local (km)
-          </label>
-          <input
-            id="km"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            className={inputClasse}
-            value={distancia}
-            onChange={(e) => setDistancia(e.target.value)}
-            placeholder="Ex: 20"
-          />
-          <p className="mt-1 text-xs text-zinc-500">
-            Deslocamento cobrado apenas acima de {PRECOS.kmGratis} km.
+        <div className="mt-4 space-y-4 text-sm leading-relaxed text-zinc-300">
+          <p>
+            O site do <strong>{ARTISTA.nome}</strong> não possui formulários de cadastro e{' '}
+            <strong>não coleta nem armazena dados pessoais</strong> dos visitantes em banco de
+            dados.
+          </p>
+          <p>
+            A página apenas exibe informações públicas de vídeos, agenda e repertório. Ao clicar
+            nos botões de contato ou orçamento, você é redirecionado diretamente para o{' '}
+            <strong>WhatsApp</strong>, onde a conversa segue os termos e a política de privacidade
+            do próprio aplicativo.
+          </p>
+          <p>
+            Em caso de dúvidas sobre privacidade ou atendimento, fale diretamente pelo{' '}
+            <a
+              href={linkWhatsApp('Olá! Tenho uma dúvida sobre o site do Shilton Show.')}
+              target="_blank"
+              rel="noreferrer"
+              className="text-amber-500 underline"
+            >
+              WhatsApp do {ARTISTA.nome}
+            </a>
+            .
           </p>
         </div>
-
-        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 p-4">
-          <input
-            type="checkbox"
-            checked={somProprio}
-            onChange={(e) => setSomProprio(e.target.checked)}
-            className="h-5 w-5 accent-amber-600"
-          />
-          <span className="text-zinc-200">Precisa que leve equipamento de som próprio?</span>
-        </label>
-
-        {erroForm && <p className="text-sm text-red-400">{erroForm}</p>}
 
         <button
-          type="submit"
-          disabled={enviando}
-          className="w-full rounded-full bg-amber-600 py-3.5 text-lg font-bold text-black transition hover:bg-amber-500 disabled:opacity-60"
+          type="button"
+          onClick={onFechar}
+          className="mt-6 w-full rounded-full bg-amber-600 py-3 font-bold text-black transition hover:bg-amber-500"
         >
-          {enviando ? 'Calculando...' : 'Calcular orçamento'}
+          Entendi
         </button>
-      </form>
-
-      {resultado && (
-        <div className="mt-6 rounded-2xl border border-amber-600/40 bg-amber-600/10 p-5 sm:p-8">
-          <p className="text-sm uppercase tracking-widest text-amber-500">Estimativa de cachê</p>
-          <p className="mt-1 text-4xl font-extrabold text-amber-500">
-            {formatarMoeda(resultado.valorTotal)}
-          </p>
-
-          <ul className="mt-4 space-y-1 text-sm text-zinc-300">
-            <li className="flex justify-between">
-              <span>Show ({horas}h)</span>
-              <span>{formatarMoeda(resultado.valorBase)}</span>
-            </li>
-            {resultado.adicionalSom > 0 && (
-              <li className="flex justify-between">
-                <span>Equipamento de som</span>
-                <span>{formatarMoeda(resultado.adicionalSom)}</span>
-              </li>
-            )}
-            {resultado.adicionalDeslocamento > 0 && (
-              <li className="flex justify-between">
-                <span>Deslocamento</span>
-                <span>{formatarMoeda(resultado.adicionalDeslocamento)}</span>
-              </li>
-            )}
-          </ul>
-
-          {aviso && <p className="mt-4 text-sm text-yellow-400">{aviso}</p>}
-
-          <a
-            href={linkWhatsApp(mensagemWhats)}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 block rounded-full bg-green-600 py-3.5 text-center text-lg font-bold text-white transition hover:bg-green-500"
-          >
-            Enviar orçamento no WhatsApp
-          </a>
-          <p className="mt-3 text-center text-xs text-zinc-500">
-            Valor estimado, sujeito a confirmação de agenda e detalhes do evento.
-          </p>
-        </div>
-      )}
-    </section>
+      </div>
+    </div>
   )
 }
 
@@ -609,23 +509,37 @@ function Simulador() {
    FOOTER
    ============================================================ */
 function Footer() {
+  const [modalAberto, setModalAberto] = useState(false)
+
   return (
     <footer className="border-t border-white/5 px-4 py-10 text-center">
       <p className="text-lg font-bold text-amber-600">{ARTISTA.nome}</p>
       <p className="mt-1 text-sm text-zinc-400">
         {ARTISTA.estilos} • {ARTISTA.regioes}
       </p>
-      <a
-        href={linkWhatsApp('Olá! Gostaria de contratar um show.')}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-4 inline-block text-sm text-amber-500 hover:underline"
-      >
-        Fale comigo no WhatsApp
-      </a>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm">
+        <a
+          href={linkWhatsApp('Olá! Gostaria de contratar um show.')}
+          target="_blank"
+          rel="noreferrer"
+          className="text-amber-500 hover:underline"
+        >
+          Fale comigo no WhatsApp
+        </a>
+        <span className="text-zinc-700">•</span>
+        <button
+          type="button"
+          onClick={() => setModalAberto(true)}
+          className="text-zinc-400 hover:text-amber-500 hover:underline"
+        >
+          Política de Privacidade
+        </button>
+      </div>
       <p className="mt-6 text-xs text-zinc-600">
         © {new Date().getFullYear()} {ARTISTA.nome}. Todos os direitos reservados.
       </p>
+
+      <PoliticaPrivacidade aberto={modalAberto} onFechar={() => setModalAberto(false)} />
     </footer>
   )
 }
@@ -642,6 +556,9 @@ export default function App() {
             {ARTISTA.nome}
           </a>
           <div className="flex items-center gap-4 text-sm text-zinc-300">
+            <a href="#galeria" className="hidden hover:text-amber-500 sm:inline">
+              Vídeos
+            </a>
             <a href="#agenda" className="hidden hover:text-amber-500 sm:inline">
               Agenda
             </a>
@@ -665,9 +582,10 @@ export default function App() {
 
       <main id="topo">
         <Hero />
+        <Galeria />
         <Agenda />
         <Repertorio />
-        <Simulador />
+        <Orcamento />
       </main>
 
       <Footer />
