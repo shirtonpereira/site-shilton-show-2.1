@@ -23,8 +23,9 @@ const ARTISTA = {
   estilos: 'MPB e Pop Rock Nacional',
   regioes: 'Vale do Aço e Itabira',
   whatsapp: '5531995233143',
+  instagram: 'shiltonshowoficial',
   frase:
-    'Voz e violão para deixar a noite do seu bar mais especial. MPB e Pop Rock Nacional ao vivo, do jeito que o público gosta de cantar junto.',
+    'Voz e violão para deixar seu ambiente ainda mais especial, com brasilidades da MPB e Pop Rock Nacional somados a uma interpretação única para um público que gosta de cantar junto.',
 }
 
 const MIDIA = {
@@ -33,19 +34,44 @@ const MIDIA = {
   foto: encodeURI('/WhatsApp Image 2026-12-18 at 22.37.21.jpeg'),
 }
 
+const INFLUENCIAS = [
+  {
+    estilo: 'Soul, Balanço e Raiz',
+    artistas: [
+      'Tim Maia',
+      'Sandra Sá',
+      'Cassiano',
+      'Cláudio Zoli',
+      'Fagner',
+      'Zé Ramalho',
+      'Alceu Valença',
+      'Belchior',
+    ],
+  },
+  {
+    estilo: 'Nova MPB',
+    artistas: ['Adriana Calcanhotto', 'Marisa Monte', 'Ana Carolina', 'Seu Jorge'],
+  },
+  {
+    estilo: 'Grandes Nomes da MPB',
+    artistas: ['Djavan', 'Gilberto Gil', 'João Bosco', 'Emílio Santiago'],
+  },
+  {
+    estilo: 'Pop Rock Nacional',
+    artistas: ['Frejat', 'Leoni', 'Clube da Esquina', 'Skank', 'Roupa Nova', '14 Bis'],
+  },
+]
+
+const LINKS_MENU = [
+  { href: '#galeria', rotulo: 'Vídeos' },
+  { href: '#instagram', rotulo: 'Instagram' },
+  { href: '#repertorio', rotulo: 'Repertório' },
+  { href: '#orcamento', rotulo: 'Orçamento' },
+]
+
 /* ============================================================
    TIPOS
    ============================================================ */
-interface Show {
-  id: number
-  data: string
-  horario: string
-  local: string
-  cidade: string
-  endereco: string | null
-  status: string
-}
-
 interface Musica {
   id: number
   musica: string
@@ -61,24 +87,36 @@ function linkWhatsApp(mensagem?: string): string {
   return mensagem ? `${base}?text=${encodeURIComponent(mensagem)}` : base
 }
 
-function dataISO(d: Date): string {
-  const mes = String(d.getMonth() + 1).padStart(2, '0')
-  const dia = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${mes}-${dia}`
+function linkInstagram(): string {
+  return `https://www.instagram.com/${ARTISTA.instagram}/`
 }
 
-function hojeISO(): string {
-  return dataISO(new Date())
+// Permite achar "Cláudio" digitando "claudio"
+function normalizar(texto: string | null): string {
+  return (texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 }
 
-function partesDaData(iso: string) {
-  const [ano, mes, dia] = iso.split('-').map(Number)
-  const data = new Date(ano, mes - 1, dia)
-  return {
-    dia: String(dia).padStart(2, '0'),
-    mes: data.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''),
-    semana: data.toLocaleDateString('pt-BR', { weekday: 'long' }),
-  }
+function IconeInstagram({ className = 'h-[18px] w-[18px] shrink-0' }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  )
 }
 
 /* ============================================================
@@ -91,14 +129,12 @@ function Hero() {
     <section className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(217,119,6,0.18),transparent_60%)]" />
 
-      <div className="relative mx-auto grid max-w-5xl items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-24">
+      <div className="relative mx-auto grid max-w-5xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:gap-10 md:py-24">
         <div className="order-2 text-center md:order-1 md:text-left">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-amber-600">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-amber-600">
             {ARTISTA.estilos}
           </p>
-          <h1 className="text-5xl font-extrabold leading-tight sm:text-6xl">
-            {ARTISTA.nome}
-          </h1>
+          <h1 className="text-5xl font-extrabold leading-tight sm:text-6xl">{ARTISTA.nome}</h1>
           <p className="mt-5 text-base leading-relaxed text-zinc-300 sm:text-lg">
             {ARTISTA.frase}
           </p>
@@ -106,15 +142,15 @@ function Hero() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
             <a
-              href="#agenda"
+              href="#galeria"
               className="rounded-full border border-amber-600 px-7 py-3 text-center font-semibold text-amber-500 transition hover:bg-amber-600 hover:text-black"
             >
-              Ver Agenda
+              Ver Vídeos
             </a>
             <a
               href={linkWhatsApp('Olá! Vi o site do Shilton Show e gostaria de contratar um show.')}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="rounded-full bg-amber-600 px-7 py-3 text-center font-semibold text-black transition hover:bg-amber-500"
             >
               Chamar no WhatsApp
@@ -145,11 +181,11 @@ function Hero() {
 }
 
 /* ============================================================
-   GALERIA (somente os 2 vídeos, sem barras pretas laterais)
+   GALERIA
    ============================================================ */
 function Galeria() {
   return (
-    <section id="galeria" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-14">
+    <section id="galeria" className="mx-auto max-w-5xl scroll-mt-24 px-4 py-14 sm:scroll-mt-16">
       <h2 className="text-3xl font-bold">
         Veja o <span className="text-amber-600">show</span>
       </h2>
@@ -163,7 +199,6 @@ function Galeria() {
             key={src}
             className="overflow-hidden rounded-2xl border border-amber-600/20 bg-black shadow-lg"
           >
-            {/* object-cover corta as barras pretas laterais que vieram no arquivo 16:9 */}
             <video
               className="aspect-[9/16] w-full bg-black object-cover object-center"
               controls
@@ -171,7 +206,8 @@ function Galeria() {
               playsInline
               aria-label={`Vídeo ${i + 1} de ${ARTISTA.nome}`}
             >
-              <source src={src} type="video/mp4" />
+              {/* #t=0.1 ajuda o celular a mostrar uma miniatura antes do play */}
+              <source src={`${src}#t=0.1`} type="video/mp4" />
               Seu navegador não suporta a reprodução de vídeo.
             </video>
           </div>
@@ -182,82 +218,33 @@ function Galeria() {
 }
 
 /* ============================================================
-   AGENDA
+   INSTAGRAM
    ============================================================ */
-function Agenda() {
-  const [shows, setShows] = useState<Show[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState<string | null>(null)
-
-  useEffect(() => {
-    async function carregar() {
-      const { data, error } = await supabase
-        .from('agenda')
-        .select('*')
-        .eq('status', 'confirmado')
-        .gte('data', hojeISO())
-        .order('data', { ascending: true })
-
-      if (error) {
-        setErro('Não foi possível carregar a agenda agora.')
-      } else {
-        setShows(data ?? [])
-      }
-      setCarregando(false)
-    }
-    carregar()
-  }, [])
-
+function Instagram() {
   return (
-    <section id="agenda" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-14">
-      <h2 className="text-3xl font-bold">
-        Agenda de <span className="text-amber-600">Shows</span>
-      </h2>
-      <p className="mt-2 text-zinc-400">Venha curtir uma noite com música ao vivo.</p>
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {carregando && <p className="text-zinc-400">Carregando agenda...</p>}
-        {erro && <p className="text-red-400">{erro}</p>}
-        {!carregando && !erro && shows.length === 0 && (
-          <p className="text-zinc-400">Nenhum show agendado por enquanto. Volte em breve!</p>
-        )}
-
-        {shows.map((show) => {
-          const p = partesDaData(show.data)
-          const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-            `${show.local} ${show.endereco ?? ''} ${show.cidade}`,
-          )}`
-
-          return (
-            <article
-              key={show.id}
-              className="flex gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4 transition hover:border-amber-600/50"
-            >
-              <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-amber-600 text-black">
-                <span className="text-3xl font-extrabold leading-none">{p.dia}</span>
-                <span className="text-xs font-semibold uppercase">{p.mes}</span>
-              </div>
-
-              <div className="min-w-0">
-                <h3 className="truncate text-lg font-semibold">{show.local}</h3>
-                <p className="text-sm capitalize text-zinc-400">
-                  {p.semana} • {show.horario}
-                </p>
-                <p className="text-sm text-zinc-300">{show.cidade}</p>
-                {show.endereco && (
-                  <a
-                    href={mapa}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-1 inline-block text-sm text-amber-500 hover:underline"
-                  >
-                    📍 {show.endereco}
-                  </a>
-                )}
-              </div>
-            </article>
-          )
-        })}
+    <section id="instagram" className="scroll-mt-24 px-4 py-8 sm:scroll-mt-16">
+      <div className="mx-auto max-w-2xl rounded-3xl border border-amber-600/30 bg-gradient-to-b from-amber-600/15 to-zinc-900/60 px-6 py-10 text-center">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-amber-600 text-black">
+          <IconeInstagram className="h-11 w-11" />
+        </div>
+        <h2 className="mt-5 text-3xl font-bold">
+          Siga no <span className="text-amber-600">Instagram</span>
+        </h2>
+        <p className="mt-2 break-words text-lg font-semibold text-zinc-100">
+          @{ARTISTA.instagram}
+        </p>
+        <p className="mx-auto mt-2 max-w-md text-zinc-400">
+          Acompanhe vídeos recentes, bastidores e novidades.
+        </p>
+        <a
+          href={linkInstagram()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-amber-600 px-8 py-4 font-bold text-black transition hover:bg-amber-500 sm:inline-flex sm:w-auto"
+        >
+          <IconeInstagram />
+          Seguir no Instagram
+        </a>
       </div>
     </section>
   )
@@ -271,7 +258,6 @@ function Repertorio() {
   const [busca, setBusca] = useState('')
   const [generoAtivo, setGeneroAtivo] = useState('Todos')
   const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
     async function carregar() {
@@ -281,7 +267,7 @@ function Repertorio() {
         .order('musica', { ascending: true })
 
       if (error) {
-        setErro('Não foi possível carregar o repertório agora.')
+        console.warn('Erro ao carregar o repertório:', error.message)
       } else {
         setMusicas(data ?? [])
       }
@@ -291,85 +277,119 @@ function Repertorio() {
   }, [])
 
   const generos = useMemo(() => {
-    const unicos = Array.from(new Set(musicas.map((m) => m.genero))).sort()
+    const unicos = Array.from(new Set(musicas.map((m) => m.genero).filter(Boolean))).sort()
     return ['Todos', ...unicos]
   }, [musicas])
 
   const filtradas = useMemo(() => {
-    const termo = busca.trim().toLowerCase()
+    const termo = normalizar(busca.trim())
     return musicas.filter((m) => {
       const passaGenero = generoAtivo === 'Todos' || m.genero === generoAtivo
       const passaBusca =
-        termo === '' ||
-        m.musica.toLowerCase().includes(termo) ||
-        m.artista.toLowerCase().includes(termo)
+        normalizar(m.musica).includes(termo) || normalizar(m.artista).includes(termo)
       return passaGenero && passaBusca
     })
   }, [musicas, busca, generoAtivo])
 
   return (
-    <section id="repertorio" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-14">
-      <h2 className="text-3xl font-bold">
-        <span className="text-amber-600">Repertório</span>
-      </h2>
+    <section id="repertorio" className="mx-auto max-w-3xl scroll-mt-24 px-4 py-14 sm:scroll-mt-16">
+      <h2 className="text-3xl font-bold">Repertório</h2>
       <p className="mt-2 text-zinc-400">
-        Procure sua música favorita. Se não estiver na lista, é só pedir!
+        Clássicos para envolver o ambiente e fazer o público cantar junto. As músicas se adaptam
+        ao estilo de cada evento.
       </p>
 
-      <input
-        type="search"
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        placeholder="Buscar por música ou artista..."
-        className="mt-6 w-full rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-600"
-      />
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {generos.map((g) => (
-          <button
-            key={g}
-            type="button"
-            onClick={() => setGeneroAtivo(g)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
-              generoAtivo === g
-                ? 'border-amber-600 bg-amber-600 text-black'
-                : 'border-white/15 text-zinc-300 hover:border-amber-600'
-            }`}
-          >
-            {g}
-          </button>
+      <div className="mt-8 divide-y divide-white/10 border-y border-white/10">
+        {INFLUENCIAS.map((grupo) => (
+          <div key={grupo.estilo} className="py-5">
+            <h3 className="font-semibold text-amber-500">{grupo.estilo}</h3>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {grupo.artistas.map((artista) => (
+                <li key={artista} className="rounded-full bg-zinc-800/80 px-3 py-1.5 text-sm text-zinc-200">
+                  {artista}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-white/10">
-        {carregando && <p className="p-4 text-zinc-400">Carregando repertório...</p>}
-        {erro && <p className="p-4 text-red-400">{erro}</p>}
-        {!carregando && !erro && filtradas.length === 0 && (
-          <p className="p-4 text-zinc-400">Nenhuma música encontrada.</p>
-        )}
+      <h3 className="mt-12 text-xl font-semibold text-zinc-100">Lista de músicas</h3>
 
-        <ul className="divide-y divide-white/5">
-          {filtradas.map((m) => (
-            <li
-              key={m.id}
-              className="flex items-center justify-between gap-3 bg-zinc-900/50 px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{m.musica}</p>
-                <p className="truncate text-sm text-zinc-400">{m.artista}</p>
-              </div>
-              <span className="shrink-0 rounded-full bg-amber-600/15 px-3 py-1 text-xs font-semibold text-amber-500">
-                {m.genero}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {!carregando && !erro && (
-        <p className="mt-3 text-sm text-zinc-500">
-          {filtradas.length} {filtradas.length === 1 ? 'música' : 'músicas'}
+      {carregando ? (
+        <p className="mt-4 text-zinc-400">Carregando músicas...</p>
+      ) : musicas.length === 0 ? (
+        <p className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-5 text-zinc-400">
+          A lista de músicas não está disponível no momento.{' '}
+          <a
+            href={linkWhatsApp('Olá! Gostaria de saber mais sobre o repertório.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-amber-500 underline"
+          >
+            Pergunte pelo WhatsApp
+          </a>
+          .
         </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-zinc-400">
+            Procure sua música favorita. Se não estiver na lista, é só pedir!
+          </p>
+
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por música ou artista..."
+            aria-label="Buscar por música ou artista"
+            className="mt-5 w-full rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-base text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-600"
+          />
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {generos.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGeneroAtivo(g)}
+                aria-pressed={generoAtivo === g}
+                className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                  generoAtivo === g
+                    ? 'border-amber-600 bg-amber-600 text-black'
+                    : 'border-white/15 text-zinc-300 hover:border-amber-600'
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-6 max-h-[28rem] overflow-y-auto rounded-2xl border border-white/10">
+            {filtradas.length === 0 && (
+              <p className="p-4 text-zinc-400">Nenhuma música encontrada.</p>
+            )}
+            <ul className="divide-y divide-white/5">
+              {filtradas.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 bg-zinc-900/50 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{m.musica}</p>
+                    <p className="truncate text-sm text-zinc-400">{m.artista}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-amber-600/15 px-3 py-1 text-xs font-semibold text-amber-500">
+                    {m.genero}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="mt-3 text-sm text-zinc-500">
+            {filtradas.length} {filtradas.length === 1 ? 'música' : 'músicas'}
+          </p>
+        </>
       )}
     </section>
   )
@@ -387,7 +407,7 @@ function Orcamento() {
     'Precisa de som próprio: '
 
   return (
-    <section id="orcamento" className="mx-auto max-w-5xl scroll-mt-16 px-4 py-14">
+    <section id="orcamento" className="mx-auto max-w-5xl scroll-mt-24 px-4 py-14 sm:scroll-mt-16">
       <div className="overflow-hidden rounded-3xl border border-amber-600/30 bg-gradient-to-br from-amber-600/15 via-zinc-900/80 to-zinc-950 p-7 text-center sm:p-12">
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-500">
           Contrate o show
@@ -401,32 +421,25 @@ function Orcamento() {
         </p>
 
         <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2 text-xs text-zinc-300 sm:text-sm">
-          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
-            📅 Data do evento
-          </span>
-          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
-            📍 Cidade / local
-          </span>
-          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
-            ⏱️ Duração aproximada
-          </span>
-          <span className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
-            🔊 Som próprio (opcional)
-          </span>
+          {['📅 Data do evento', '📍 Cidade / local', '⏱️ Duração aproximada', '🔊 Som próprio (opcional)'].map(
+            (item) => (
+              <span key={item} className="rounded-full border border-white/10 bg-black/30 px-4 py-1.5">
+                {item}
+              </span>
+            ),
+          )}
         </div>
 
         <a
           href={linkWhatsApp(mensagem)}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="mt-8 inline-block rounded-full bg-green-600 px-8 py-4 text-base font-bold text-white shadow-lg transition hover:bg-green-500 sm:text-lg"
         >
           Pedir orçamento no WhatsApp
         </a>
 
-        <p className="mt-4 text-xs text-zinc-500">
-          Atendimento em {ARTISTA.regioes}.
-        </p>
+        <p className="mt-4 text-xs text-zinc-500">Atendimento em {ARTISTA.regioes}.</p>
       </div>
     </section>
   )
@@ -474,8 +487,8 @@ function PoliticaPrivacidade({ aberto, onFechar }: { aberto: boolean; onFechar: 
             dados.
           </p>
           <p>
-            A página apenas exibe informações públicas de vídeos, agenda e repertório. Ao clicar
-            nos botões de contato ou orçamento, você é redirecionado diretamente para o{' '}
+            A página apenas exibe informações públicas de vídeos e repertório. Ao clicar nos
+            botões de contato ou orçamento, você é redirecionado diretamente para o{' '}
             <strong>WhatsApp</strong>, onde a conversa segue os termos e a política de privacidade
             do próprio aplicativo.
           </p>
@@ -484,7 +497,7 @@ function PoliticaPrivacidade({ aberto, onFechar }: { aberto: boolean; onFechar: 
             <a
               href={linkWhatsApp('Olá! Tenho uma dúvida sobre o site do Shilton Show.')}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="text-amber-500 underline"
             >
               WhatsApp do {ARTISTA.nome}
@@ -517,16 +530,24 @@ function Footer() {
       <p className="mt-1 text-sm text-zinc-400">
         {ARTISTA.estilos} • {ARTISTA.regioes}
       </p>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm">
         <a
           href={linkWhatsApp('Olá! Gostaria de contratar um show.')}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="text-amber-500 hover:underline"
         >
           Fale comigo no WhatsApp
         </a>
-        <span className="text-zinc-700">•</span>
+        <a
+          href={linkInstagram()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-amber-500"
+        >
+          <IconeInstagram className="h-4 w-4 shrink-0" />
+          @{ARTISTA.instagram}
+        </a>
         <button
           type="button"
           onClick={() => setModalAberto(true)}
@@ -551,39 +572,33 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0f0f11] text-zinc-100">
       <header className="sticky top-0 z-40 border-b border-white/5 bg-[#0f0f11]/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+        {/* No celular os links descem para uma segunda linha */}
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <a href="#topo" className="text-lg font-bold tracking-wide text-amber-600">
             {ARTISTA.nome}
           </a>
-          <div className="flex items-center gap-4 text-sm text-zinc-300">
-            <a href="#galeria" className="hidden hover:text-amber-500 sm:inline">
-              Vídeos
-            </a>
-            <a href="#agenda" className="hidden hover:text-amber-500 sm:inline">
-              Agenda
-            </a>
-            <a href="#repertorio" className="hidden hover:text-amber-500 sm:inline">
-              Repertório
-            </a>
-            <a href="#orcamento" className="hidden hover:text-amber-500 sm:inline">
-              Orçamento
-            </a>
-            <a
-              href={linkWhatsApp('Olá! Vi o site do Shilton Show e gostaria de mais informações.')}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full bg-amber-600 px-4 py-1.5 font-semibold text-black hover:bg-amber-500"
-            >
-              WhatsApp
-            </a>
+          <div className="order-3 flex w-full justify-between text-sm text-zinc-300 sm:order-2 sm:ml-auto sm:w-auto sm:gap-4">
+            {LINKS_MENU.map((link) => (
+              <a key={link.href} href={link.href} className="py-1 hover:text-amber-500">
+                {link.rotulo}
+              </a>
+            ))}
           </div>
+          <a
+            href={linkWhatsApp('Olá! Vi o site do Shilton Show e gostaria de mais informações.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="order-2 rounded-full bg-amber-600 px-4 py-1.5 text-sm font-semibold text-black hover:bg-amber-500 sm:order-3"
+          >
+            WhatsApp
+          </a>
         </nav>
       </header>
 
       <main id="topo">
         <Hero />
         <Galeria />
-        <Agenda />
+        <Instagram />
         <Repertorio />
         <Orcamento />
       </main>
